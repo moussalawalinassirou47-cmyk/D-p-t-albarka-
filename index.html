@@ -73,4 +73,45 @@ function changeQty(id,n){let c=cart.find(x=>x.id===id),p=products.find(x=>x.id==
 function checkout(){if(!cart.length)return alert('Panier vide');let total=0;for(let c of cart){let p=products.find(x=>x.id===c.id);if(c.qty>p.stock)return alert('Stock insuffisant : '+p.name);total+=p.price*c.qty}let payment=prompt('Mode de paiement : Espèces / Autre','Espèces');if(payment===null)return;for(let c of cart)products.find(x=>x.id===c.id).stock-=c.qty;sales.unshift({date:new Date().toLocaleString('fr-FR'),seller:$('#seller')?.value||'Admin',items:cart.reduce((s,c)=>s+c.qty,0),total,payment});persist();let receipt=`DÉPÔT ALBARKA\nTéléphone : 97570535\n${new Date().toLocaleString('fr-FR')}\n----------------------\n`+cart.map(c=>{let p=products.find(x=>x.id===c.id);return `${p.name} x${c.qty} = ${money(p.price*c.qty)}`}).join('\n')+`\n----------------------\nTOTAL : ${money(total)}\nPaiement : ${payment}\nMerci de votre confiance !`;cart=[];drawCart();let w=window.open('','_blank');if(w){w.document.write('<pre style="font:16px monospace;white-space:pre-wrap">'+receipt+'</pre>');w.print()}alert('Vente enregistrée');page('dashboard')}
 function backup(){let d={products,suppliers,users,sales,settings:load('settings',{})};let blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='sauvegarde-depot-albarka.json';a.click();URL.revokeObjectURL(u)}
 page('dashboard');
+  // LOGIN DEPOT ALBARKA
+  (async function(){
+const SUPABASE_URL="https://xssyzwpjthcysjuvzggb.supabase.co";
+const SUPABASE_KEY="sb_publishable_rfgEZaL8lNVPl6mJjuKr2A_IllJZvar";
+
+const overlay=document.createElement("div");
+overlay.id="albarkaLogin";
+overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:#102b4e;display:flex;align-items:center;justify-content:center;padding:20px;font-family:Arial";
+overlay.innerHTML=`
+<div style="background:#202a36;padding:25px;border-radius:16px;width:100%;max-width:380px;color:white">
+<h2 style="text-align:center">Dépôt Albarka</h2>
+<h3 style="text-align:center">Connexion</h3>
+<form id="albarkaForm">
+<input id="albarkaEmail" type="email" placeholder="Adresse e-mail" required style="width:100%;padding:14px;margin:10px 0;box-sizing:border-box">
+<input id="albarkaPassword" type="password" placeholder="Mot de passe" required style="width:100%;padding:14px;margin:10px 0;box-sizing:border-box">
+<button style="width:100%;padding:14px;background:#1266d5;color:white;border:0;border-radius:8px;font-size:17px">Se connecter</button>
+<p id="albarkaError" style="color:#ff8585"></p>
+</form></div>`;
+document.body.appendChild(overlay);
+
+const script=document.createElement("script");
+script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+script.onload=async()=>{
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const {data}=await client.auth.getSession();
+if(data.session){overlay.remove();return;}
+document.getElementById("albarkaForm").onsubmit=async(e)=>{
+e.preventDefault();
+const email=document.getElementById("albarkaEmail").value;
+const password=document.getElementById("albarkaPassword").value;
+const result=await client.auth.signInWithPassword({email,password});
+if(result.error){
+document.getElementById("albarkaError").textContent="E-mail ou mot de passe incorrect.";
+}else{
+overlay.remove();
+}
+};
+};
+script.onerror=()=>document.getElementById("albarkaError").textContent="Connexion Internet nécessaire.";
+document.head.appendChild(script);
+})();
 </script></body></html>
